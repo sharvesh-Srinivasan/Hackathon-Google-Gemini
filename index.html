@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Negative Space AI</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header Section -->
+        <header>
+            <h1>Negative Space AI</h1>
+            <p class="subtitle">AI that reasons about what's missing</p>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+            <!-- Upload Section -->
+            <section class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-placeholder" id="uploadPlaceholder">
+                        <span class="upload-icon">📷</span>
+                        <p>Drop a street or urban image here</p>
+                        <p class="upload-hint">or click to browse</p>
+                    </div>
+                    <img id="previewImage" class="preview-image hidden" alt="Preview">
+                    <input type="file" id="imageInput" accept="image/*" hidden>
+                </div>
+
+                <!-- API Key Input -->
+                <div class="api-key-section">
+                    <label for="apiKey">Gemini API Key:</label>
+                    <input type="password" id="apiKey" placeholder="Enter your Gemini API key">
+                    <small>Get your key at <a href="https://makersuite.google.com/app/apikey" target="_blank">Google AI Studio</a></small>
+                </div>
+
+                <!-- Analyze Button -->
+                <button id="analyzeBtn" class="analyze-btn" disabled>
+                    <span class="btn-text">Analyze Missing Elements</span>
+                    <span class="btn-loader hidden">Analyzing...</span>
+                </button>
+            </section>
+
+            <!-- Output Section -->
+            <section class="output-section hidden" id="outputSection">
+                <h2>Analysis Results</h2>
+                <div class="output-container" id="outputContainer">
+                    <!-- Gemini response will be inserted here -->
+                </div>
+            </section>
+
+            <!-- Error Display -->
+            <div class="error-message hidden" id="errorMessage"></div>
+        </main>
+
+        <!-- Footer -->
+        <footer>
+            <p>Built for Hackathon 2026 • Powered by Gemini AI</p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
