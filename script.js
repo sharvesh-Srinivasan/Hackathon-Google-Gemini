@@ -1,8 +1,8 @@
 /**
- * Negative Space AI - Main JavaScript
+ * Negative Space AI - Multi-Category Safety Analysis
  * 
  * Handles image upload and Gemini API integration for
- * "absence-aware reasoning" - detecting what's MISSING in urban scenes.
+ * "absence-aware reasoning" across multiple safety domains.
  */
 
 // ===========================================
@@ -20,48 +20,77 @@ const btnLoader = document.querySelector('.btn-loader');
 const outputSection = document.getElementById('outputSection');
 const outputContainer = document.getElementById('outputContainer');
 const errorMessage = document.getElementById('errorMessage');
+const themeToggle = document.getElementById('themeToggle');
+const categoryButtons = document.querySelectorAll('.category-btn');
 
 // ===========================================
 // State Variables
 // ===========================================
 
-let selectedImageBase64 = null; // Stores the base64-encoded image data
+let selectedImageBase64 = null;
+let selectedCategory = 'urban'; // Default category
+
+// ===========================================
+// Theme Management
+// ===========================================
+
+function initTheme() {
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+}
+
+themeToggle?.addEventListener('click', () => {
+    const currentTheme = document.documentElement.getAttribute('data-theme');
+    const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', newTheme);
+    localStorage.setItem('theme', newTheme);
+});
+
+// ===========================================
+// Category Management
+// ===========================================
+
+categoryButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+        // Remove active class from all buttons
+        categoryButtons.forEach(b => b.classList.remove('active'));
+        // Add active class to clicked button
+        btn.classList.add('active');
+        // Update selected category
+        selectedCategory = btn.getAttribute('data-category');
+        // Clear previous results
+        outputSection.classList.add('hidden');
+        hideError();
+    });
+});
 
 // ===========================================
 // Gemini API Configuration
 // ===========================================
 
-// Using Gemini 3 Flash Preview for image analysis
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent';
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent';
 
 /**
- * The prompt for Gemini that emphasizes "absence-aware reasoning"
- * Explicitly instructs the AI to NOT describe what it sees,
- * but to reason about what SHOULD exist but is MISSING.
+ * Category-specific prompts for absence-aware reasoning
  */
-const NEGATIVE_SPACE_PROMPT = `You are an expert in urban planning, traffic safety, and infrastructure analysis.
+const CATEGORY_PROMPTS = {
+    urban: `You are an expert reviewer specializing in Urban Safety.
 
-CRITICAL INSTRUCTIONS - READ CAREFULLY:
-- You must perform "absence-aware reasoning"
-- Do NOT describe, summarize, or list what you see in the image
-- Do NOT mention objects, people, vehicles, or elements that ARE present
-- Focus ONLY on what is MISSING from this scene
+Assume the uploaded image belongs to the Urban Safety domain.
 
-Your task:
-1. First, silently infer the CONTEXT of this scene (type of street, urban environment, likely purpose)
-2. Based on that context, identify what critical elements SHOULD exist but appear to be MISSING
-3. For each missing element, explain WHY it matters and what RISK its absence causes
+Your task is NOT to describe what is present.
+Your task is to identify what SHOULD exist in this context but is missing.
 
-OUTPUT FORMAT (use exactly this structure for each missing element):
+Follow these steps:
+1. State the assumptions you are making based on the category.
+2. Identify critical missing elements relevant to Urban Safety.
+3. Explain why each missing element matters.
+4. Describe the potential risks caused by these absences.
+5. Provide a confidence level (Low / Medium / High).
 
-## Missing Element: [Name of missing element]
-**Why It Matters:** [Explain the purpose this element serves]
-**Risk Caused:** [Describe the specific danger or problem caused by its absence]
+Use cautious, risk-based language.
 
----
-
-Analyze the image and identify 3-5 critical missing elements. Be specific and practical.
-Focus on safety-critical absences like:
+Focus on:
 - Missing traffic signs, signals, or road markings
 - Absent pedestrian infrastructure (crosswalks, sidewalks, ramps)
 - Missing safety barriers or guardrails
@@ -70,21 +99,102 @@ Focus on safety-critical absences like:
 - Absent emergency access points
 - Missing lane dividers or directional indicators
 
-Remember: You are reasoning about NEGATIVE SPACE - the things that AREN'T there but SHOULD be.`;
+OUTPUT FORMAT (use exactly this structure for each missing element):
+
+## Missing Element: [Name of missing element]
+**Why It Matters:** [Explain the purpose this element serves]
+**Risk Caused:** [Describe the specific danger or problem caused by its absence]
+**Confidence Level:** [Low / Medium / High]
+
+---
+
+Analyze the image and identify 3-5 critical missing elements.`,
+
+    construction: `You are an expert reviewer specializing in Construction & Site Safety.
+
+Assume the uploaded image belongs to the Construction & Site Safety domain.
+
+Your task is NOT to describe what is present.
+Your task is to identify what SHOULD exist in this context but is missing.
+
+Follow these steps:
+1. State the assumptions you are making based on the category.
+2. Identify critical missing elements relevant to Construction & Site Safety.
+3. Explain why each missing element matters.
+4. Describe the potential risks caused by these absences.
+5. Provide a confidence level (Low / Medium / High).
+
+Use cautious, risk-based language.
+
+Focus on:
+- Missing personal protective equipment (PPE)
+- Absent safety barriers or perimeter fencing
+- Missing warning signs or hazard markers
+- Absent fall protection systems
+- Missing fire safety equipment
+- Absent first aid stations
+- Missing proper scaffolding or support structures
+- Absent emergency exits or evacuation routes
+
+OUTPUT FORMAT (use exactly this structure for each missing element):
+
+## Missing Element: [Name of missing element]
+**Why It Matters:** [Explain the purpose this element serves]
+**Risk Caused:** [Describe the specific danger or problem caused by its absence]
+**Confidence Level:** [Low / Medium / High]
+
+---
+
+Analyze the image and identify 3-5 critical missing elements.`,
+
+    design: `You are an expert reviewer specializing in Product / Design Review.
+
+Assume the uploaded image belongs to the Product / Design Review domain.
+
+Your task is NOT to describe what is present.
+Your task is to identify what SHOULD exist in this context but is missing.
+
+Follow these steps:
+1. State the assumptions you are making based on the category.
+2. Identify critical missing elements relevant to Product / Design Review.
+3. Explain why each missing element matters.
+4. Describe the potential risks caused by these absences.
+5. Provide a confidence level (Low / Medium / High).
+
+Use cautious, risk-based language.
+
+Focus on:
+- Missing user interface elements or controls
+- Absent accessibility features
+- Missing safety warnings or labels
+- Absent user guidance or instructions
+- Missing error prevention mechanisms
+- Absent feedback indicators
+- Missing compliance certifications or marks
+- Absent ergonomic considerations
+
+OUTPUT FORMAT (use exactly this structure for each missing element):
+
+## Missing Element: [Name of missing element]
+**Why It Matters:** [Explain the purpose this element serves]
+**Risk Caused:** [Describe the specific danger or problem caused by its absence]
+**Confidence Level:** [Low / Medium / High]
+
+---
+
+Analyze the image and identify 3-5 critical missing elements.`
+};
 
 // ===========================================
 // Event Listeners
 // ===========================================
 
-// Click on upload area to trigger file input
 uploadArea.addEventListener('click', () => {
     imageInput.click();
 });
 
-// Handle file selection via input
 imageInput.addEventListener('change', handleFileSelect);
 
-// Drag and drop functionality
 uploadArea.addEventListener('dragover', (e) => {
     e.preventDefault();
     uploadArea.classList.add('drag-over');
@@ -98,26 +208,21 @@ uploadArea.addEventListener('dragleave', (e) => {
 uploadArea.addEventListener('drop', (e) => {
     e.preventDefault();
     uploadArea.classList.remove('drag-over');
-    
+
     const files = e.dataTransfer.files;
     if (files.length > 0) {
         processFile(files[0]);
     }
 });
 
-// API key input - enable/disable analyze button
 apiKeyInput.addEventListener('input', updateAnalyzeButton);
 
-// Analyze button click
 analyzeBtn.addEventListener('click', analyzeImage);
 
 // ===========================================
 // File Handling Functions
 // ===========================================
 
-/**
- * Handles file selection from the file input
- */
 function handleFileSelect(event) {
     const file = event.target.files[0];
     if (file) {
@@ -125,41 +230,30 @@ function handleFileSelect(event) {
     }
 }
 
-/**
- * Processes the selected file - validates and converts to base64
- */
 function processFile(file) {
-    // Validate file type
     if (!file.type.startsWith('image/')) {
         showError('Please select a valid image file.');
         return;
     }
 
-    // Validate file size (max 10MB for Gemini)
     const maxSize = 10 * 1024 * 1024; // 10MB
     if (file.size > maxSize) {
         showError('Image size must be less than 10MB.');
         return;
     }
 
-    // Read and convert to base64
     const reader = new FileReader();
-    
+
     reader.onload = (e) => {
         const base64Data = e.target.result;
-        
-        // Display preview
+
         previewImage.src = base64Data;
         previewImage.classList.remove('hidden');
         uploadPlaceholder.classList.add('hidden');
-        
-        // Store base64 data (remove the data URL prefix for API)
+
         selectedImageBase64 = base64Data.split(',')[1];
-        
-        // Update button state
+
         updateAnalyzeButton();
-        
-        // Clear any previous errors
         hideError();
     };
 
@@ -174,19 +268,13 @@ function processFile(file) {
 // UI Helper Functions
 // ===========================================
 
-/**
- * Updates the analyze button state based on inputs
- */
 function updateAnalyzeButton() {
     const hasImage = selectedImageBase64 !== null;
     const hasApiKey = apiKeyInput.value.trim().length > 0;
-    
+
     analyzeBtn.disabled = !(hasImage && hasApiKey);
 }
 
-/**
- * Shows loading state on the button
- */
 function setLoading(isLoading) {
     if (isLoading) {
         btnText.classList.add('hidden');
@@ -199,36 +287,25 @@ function setLoading(isLoading) {
     }
 }
 
-/**
- * Displays an error message
- */
 function showError(message) {
     errorMessage.textContent = message;
     errorMessage.classList.remove('hidden');
 }
 
-/**
- * Hides the error message
- */
 function hideError() {
     errorMessage.classList.add('hidden');
 }
 
 // ===========================================
-// Gemini API Integration
+// Gemini API Integration with Retry Logic
 // ===========================================
 
-/**
- * Main function to analyze the image using Gemini API
- */
 async function analyzeImage() {
-    // Clear previous results and errors
     hideError();
     outputSection.classList.add('hidden');
-    
-    // Get API key
+
     const apiKey = apiKeyInput.value.trim();
-    
+
     if (!apiKey) {
         showError('Please enter your Gemini API key.');
         return;
@@ -239,95 +316,115 @@ async function analyzeImage() {
         return;
     }
 
-    // Show loading state
     setLoading(true);
 
-    try {
-        // Prepare the API request
-        const requestBody = {
-            contents: [
-                {
-                    parts: [
-                        {
-                            text: NEGATIVE_SPACE_PROMPT
-                        },
-                        {
-                            inline_data: {
-                                mime_type: 'image/jpeg',
-                                data: selectedImageBase64
-                            }
-                        }
-                    ]
-                }
-            ],
-            generationConfig: {
-                temperature: 0.7,
-                topK: 40,
-                topP: 0.95,
-                maxOutputTokens: 2048
+    const maxRetries = 3;
+    const baseDelay = 2000;
+
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        try {
+            if (attempt > 1) {
+                showError(`API overloaded. Retrying... (Attempt ${attempt}/${maxRetries})`);
             }
-        };
 
-        // Make the API call
-        const response = await fetch(`${GEMINI_API_URL}?key=${apiKey}`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(requestBody)
-        });
+            const prompt = CATEGORY_PROMPTS[selectedCategory];
 
-        // Handle response
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.error?.message || `API request failed with status ${response.status}`);
+            const requestBody = {
+                contents: [
+                    {
+                        parts: [
+                            {
+                                text: prompt
+                            },
+                            {
+                                inline_data: {
+                                    mime_type: 'image/jpeg',
+                                    data: selectedImageBase64
+                                }
+                            }
+                        ]
+                    }
+                ],
+                generationConfig: {
+                    temperature: 0.7,
+                    topK: 40,
+                    topP: 0.95,
+                    maxOutputTokens: 2048
+                }
+            };
+
+            const response = await fetch(`${GEMINI_API_URL}?key=${apiKey}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(requestBody)
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                const errorMessage = errorData.error?.message || `API request failed with status ${response.status}`;
+
+                const isOverloaded = errorMessage.toLowerCase().includes('overloaded') ||
+                    errorMessage.toLowerCase().includes('rate limit') ||
+                    errorMessage.toLowerCase().includes('quota') ||
+                    response.status === 429 ||
+                    response.status === 503;
+
+                if (isOverloaded && attempt < maxRetries) {
+                    const delay = baseDelay * Math.pow(2, attempt - 1);
+                    console.log(`API overloaded. Waiting ${delay}ms before retry ${attempt + 1}...`);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    continue;
+                }
+
+                throw new Error(errorMessage);
+            }
+
+            const data = await response.json();
+            const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+            if (!textResponse) {
+                throw new Error('No response received from Gemini API.');
+            }
+
+            hideError();
+            displayResults(textResponse);
+            setLoading(false);
+            return;
+
+        } catch (error) {
+            console.error(`Analysis error (attempt ${attempt}):`, error);
+
+            if (attempt === maxRetries) {
+                showError(`Analysis failed after ${maxRetries} attempts: ${error.message}`);
+                setLoading(false);
+                return;
+            }
+
+            const delay = baseDelay * Math.pow(2, attempt - 1);
+            await new Promise(resolve => setTimeout(resolve, delay));
         }
-
-        const data = await response.json();
-
-        // Extract the text response
-        const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
-
-        if (!textResponse) {
-            throw new Error('No response received from Gemini API.');
-        }
-
-        // Display the results
-        displayResults(textResponse);
-
-    } catch (error) {
-        console.error('Analysis error:', error);
-        showError(`Analysis failed: ${error.message}`);
-    } finally {
-        setLoading(false);
     }
 }
 
-/**
- * Displays the Gemini API results in a formatted way
- */
+// ===========================================
+// Results Display
+// ===========================================
+
 function displayResults(response) {
-    // Format the response for better display
     const formattedResponse = formatResponse(response);
-    
-    // Show the output section
+
     outputContainer.innerHTML = formattedResponse;
     outputSection.classList.remove('hidden');
-    
-    // Scroll to results
+
     outputSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-/**
- * Formats the Gemini response for HTML display
- * Converts markdown-style formatting to styled HTML
- */
 function formatResponse(text) {
-    // Split by the separator to get individual elements
     const sections = text.split('---').filter(s => s.trim());
-    
+
     if (sections.length === 0) {
-        // If no structured sections, just display as-is with basic formatting
         return `<div class="raw-response">${escapeHtml(text).replace(/\n/g, '<br>')}</div>`;
     }
 
@@ -337,21 +434,26 @@ function formatResponse(text) {
         const trimmedSection = section.trim();
         if (!trimmedSection) return;
 
-        // Extract the missing element name
         const elementMatch = trimmedSection.match(/##\s*Missing Element:\s*(.+)/i);
         const whyMatch = trimmedSection.match(/\*\*Why It Matters:\*\*\s*(.+)/i);
         const riskMatch = trimmedSection.match(/\*\*Risk Caused:\*\*\s*(.+)/is);
+        const confidenceMatch = trimmedSection.match(/\*\*Confidence Level:\*\*\s*(.+)/i);
 
         if (elementMatch) {
+            const confidence = confidenceMatch ? confidenceMatch[1].trim() : 'Medium';
+            const confidenceClass = confidence.toLowerCase();
+
             html += `
                 <div class="missing-element">
-                    <h3>🚫 ${escapeHtml(elementMatch[1])}</h3>
-                    ${whyMatch ? `<p class="why-matters"><strong>Why It Matters:</strong> ${escapeHtml(whyMatch[1])}</p>` : ''}
-                    ${riskMatch ? `<p class="risk"><strong>Risk Caused:</strong> ${escapeHtml(riskMatch[1].split('\n')[0])}</p>` : ''}
+                    <div class="element-header">
+                        <h3 class="element-title">🚫 ${escapeHtml(elementMatch[1])}</h3>
+                        <span class="confidence-badge confidence-${confidenceClass}">${escapeHtml(confidence)}</span>
+                    </div>
+                    ${whyMatch ? `<p class="element-detail"><strong>Why It Matters:</strong> ${escapeHtml(whyMatch[1])}</p>` : ''}
+                    ${riskMatch ? `<p class="element-detail risk"><strong>Risk Caused:</strong> ${escapeHtml(riskMatch[1].split('\n')[0])}</p>` : ''}
                 </div>
             `;
         } else {
-            // Fallback for non-standard formatting
             html += `<div class="missing-element">${escapeHtml(trimmedSection).replace(/\n/g, '<br>')}</div>`;
         }
     });
@@ -359,9 +461,6 @@ function formatResponse(text) {
     return html || `<div class="raw-response">${escapeHtml(text).replace(/\n/g, '<br>')}</div>`;
 }
 
-/**
- * Escapes HTML special characters to prevent XSS
- */
 function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
@@ -369,18 +468,46 @@ function escapeHtml(text) {
 }
 
 // ===========================================
+// Export & Share Functions
+// ===========================================
+
+function exportResults() {
+    const output = outputContainer.textContent;
+    const blob = new Blob([output], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `negative-space-analysis-${selectedCategory}-${Date.now()}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+function shareResults() {
+    const output = outputContainer.textContent;
+    if (navigator.share) {
+        navigator.share({
+            title: 'Negative Space Analysis Results',
+            text: output
+        }).catch(err => console.log('Share failed:', err));
+    } else {
+        navigator.clipboard.writeText(output).then(() => {
+            alert('Results copied to clipboard!');
+        });
+    }
+}
+
+// ===========================================
 // Initialize
 // ===========================================
 
-// Check if there's a stored API key (optional convenience feature)
-// Note: In a real app, you'd want more secure storage
+initTheme();
+
 const storedApiKey = localStorage.getItem('gemini_api_key');
 if (storedApiKey) {
     apiKeyInput.value = storedApiKey;
     updateAnalyzeButton();
 }
 
-// Save API key on change (optional convenience feature)
 apiKeyInput.addEventListener('blur', () => {
     const key = apiKeyInput.value.trim();
     if (key) {
@@ -388,4 +515,4 @@ apiKeyInput.addEventListener('blur', () => {
     }
 });
 
-console.log('Negative Space AI initialized. Ready to analyze missing elements.');
+console.log('Negative Space AI initialized. Ready to analyze missing elements across multiple categories.');

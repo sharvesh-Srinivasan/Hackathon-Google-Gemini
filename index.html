@@ -3,62 +3,145 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Negative Space AI</title>
+    <title>Negative Space AI - Safety Analysis</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <!-- Header Section -->
-        <header>
-            <h1>Negative Space AI</h1>
-            <p class="subtitle">AI that reasons about what's missing</p>
-        </header>
+    <main class="min-h-screen">
+        <div class="container">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-top">
+                    <div class="flex-1"></div>
+                    <button id="themeToggle" class="theme-toggle" aria-label="Toggle theme">
+                        <span class="theme-icon">◐</span>
+                    </button>
+                </div>
+                
+                <div class="header-content">
+                    <h1 class="title">
+                        NEGATIVE SPACE
+                        <br>
+                        ANALYSIS
+                    </h1>
+                    <p class="subtitle">
+                        AI that reasons about what's missing
+                    </p>
+                </div>
+            </header>
 
-        <!-- Main Content -->
-        <main>
-            <!-- Upload Section -->
-            <section class="upload-section">
-                <div class="upload-area" id="uploadArea">
-                    <div class="upload-placeholder" id="uploadPlaceholder">
-                        <span class="upload-icon">📷</span>
-                        <p>Drop a street or urban image here</p>
-                        <p class="upload-hint">or click to browse</p>
+            <!-- Main Content -->
+            <div class="main-grid">
+                <!-- Input Section -->
+                <section class="input-section">
+                    <h2 class="section-title">ANALYSIS INPUT</h2>
+
+                    <!-- API Key Input -->
+                    <div class="input-group">
+                        <label class="input-label">Gemini API Key</label>
+                        <div class="api-key-wrapper">
+                            <input 
+                                type="password" 
+                                id="apiKey" 
+                                class="api-key-input"
+                                placeholder="Enter your Gemini API key..."
+                            >
+                            <a 
+                                href="https://aistudio.google.com/app/apikey" 
+                                target="_blank" 
+                                class="api-key-link"
+                            >
+                                Get API Key ↗
+                            </a>
+                        </div>
                     </div>
-                    <img id="previewImage" class="preview-image hidden" alt="Preview">
-                    <input type="file" id="imageInput" accept="image/*" hidden>
-                </div>
 
-                <!-- API Key Input -->
-                <div class="api-key-section">
-                    <label for="apiKey">Gemini API Key:</label>
-                    <input type="password" id="apiKey" placeholder="Enter your Gemini API key">
-                    <small>Get your key at <a href="https://makersuite.google.com/app/apikey" target="_blank">Google AI Studio</a></small>
-                </div>
+                    <!-- Category Selector -->
+                    <div class="input-group">
+                        <label class="input-label">Select analysis category</label>
+                        <div class="category-selector">
+                            <button 
+                                class="category-btn active" 
+                                data-category="urban"
+                            >
+                                Urban Safety
+                            </button>
+                            <button 
+                                class="category-btn" 
+                                data-category="construction"
+                            >
+                                Construction & Site Safety
+                            </button>
+                            <button 
+                                class="category-btn" 
+                                data-category="design"
+                            >
+                                Product / Design Review
+                            </button>
+                        </div>
+                    </div>
 
-                <!-- Analyze Button -->
-                <button id="analyzeBtn" class="analyze-btn" disabled>
-                    <span class="btn-text">Analyze Missing Elements</span>
-                    <span class="btn-loader hidden">Analyzing...</span>
-                </button>
-            </section>
+                    <!-- Image Upload -->
+                    <div class="input-group">
+                        <label class="input-label">Upload image</label>
+                        <div id="uploadArea" class="upload-area">
+                            <div id="uploadPlaceholder" class="upload-placeholder">
+                                <div class="upload-icon">⊞</div>
+                                <p class="upload-text">Upload Image</p>
+                                <p class="upload-hint">PNG, JPG, WebP — Max 10MB</p>
+                            </div>
+                            <img id="previewImage" class="preview-image hidden" alt="Preview">
+                        </div>
+                        <input 
+                            type="file" 
+                            id="imageInput" 
+                            accept="image/*" 
+                            class="hidden"
+                        >
+                    </div>
 
-            <!-- Output Section -->
-            <section class="output-section hidden" id="outputSection">
-                <h2>Analysis Results</h2>
-                <div class="output-container" id="outputContainer">
-                    <!-- Gemini response will be inserted here -->
-                </div>
-            </section>
+                    <!-- Action Button -->
+                    <div class="action-wrapper">
+                        <button id="analyzeBtn" class="analyze-btn" disabled>
+                            <span class="btn-text">ANALYZE</span>
+                            <span class="btn-loader hidden">
+                                <span class="loader-dot"></span>
+                                <span class="loader-dot"></span>
+                                <span class="loader-dot"></span>
+                            </span>
+                        </button>
+                    </div>
 
-            <!-- Error Display -->
-            <div class="error-message hidden" id="errorMessage"></div>
-        </main>
+                    <!-- Error Message -->
+                    <div id="errorMessage" class="error-message hidden"></div>
+                </section>
 
-        <!-- Footer -->
-        <footer>
-            <p>Built for Hackathon 2026 • Powered by Gemini AI</p>
-        </footer>
-    </div>
+                <!-- Output Section -->
+                <section id="outputSection" class="output-section hidden">
+                    <h2 class="section-title">ANALYSIS OUTPUT</h2>
+                    
+                    <div class="output-content">
+                        <div id="outputContainer" class="output-container"></div>
+                        
+                        <div class="output-actions">
+                            <button class="action-btn" onclick="exportResults()">
+                                EXPORT
+                            </button>
+                            <button class="action-btn" onclick="shareResults()">
+                                SHARE
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Footer -->
+            <footer class="footer">
+                <p>RESEARCH PROTOTYPE v1.0 — EXPERIMENTAL</p>
+                <p>Powered by Google Gemini AI • For testing and evaluation purposes only</p>
+            </footer>
+        </div>
+    </main>
 
     <script src="script.js"></script>
 </body>
