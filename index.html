@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Negative Space AI - Safety Analysis</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
     <main class="min-h-screen">
         <div class="container">
@@ -17,7 +19,7 @@
                         <span class="theme-icon">◐</span>
                     </button>
                 </div>
-                
+
                 <div class="header-content">
                     <h1 class="title">
                         NEGATIVE SPACE
@@ -40,17 +42,9 @@
                     <div class="input-group">
                         <label class="input-label">Gemini API Key</label>
                         <div class="api-key-wrapper">
-                            <input 
-                                type="password" 
-                                id="apiKey" 
-                                class="api-key-input"
-                                placeholder="Enter your Gemini API key..."
-                            >
-                            <a 
-                                href="https://aistudio.google.com/app/apikey" 
-                                target="_blank" 
-                                class="api-key-link"
-                            >
+                            <input type="password" id="apiKey" class="api-key-input"
+                                placeholder="Enter your Gemini API key...">
+                            <a href="https://aistudio.google.com/app/apikey" target="_blank" class="api-key-link">
                                 Get API Key ↗
                             </a>
                         </div>
@@ -60,22 +54,13 @@
                     <div class="input-group">
                         <label class="input-label">Select analysis category</label>
                         <div class="category-selector">
-                            <button 
-                                class="category-btn active" 
-                                data-category="urban"
-                            >
+                            <button class="category-btn active" data-category="urban">
                                 Urban Safety
                             </button>
-                            <button 
-                                class="category-btn" 
-                                data-category="construction"
-                            >
+                            <button class="category-btn" data-category="construction">
                                 Construction & Site Safety
                             </button>
-                            <button 
-                                class="category-btn" 
-                                data-category="design"
-                            >
+                            <button class="category-btn" data-category="design">
                                 Product / Design Review
                             </button>
                         </div>
@@ -92,12 +77,7 @@
                             </div>
                             <img id="previewImage" class="preview-image hidden" alt="Preview">
                         </div>
-                        <input 
-                            type="file" 
-                            id="imageInput" 
-                            accept="image/*" 
-                            class="hidden"
-                        >
+                        <input type="file" id="imageInput" accept="image/*" class="hidden">
                     </div>
 
                     <!-- Action Button -->
@@ -119,10 +99,10 @@
                 <!-- Output Section -->
                 <section id="outputSection" class="output-section hidden">
                     <h2 class="section-title">ANALYSIS OUTPUT</h2>
-                    
+
                     <div class="output-content">
                         <div id="outputContainer" class="output-container"></div>
-                        
+
                         <div class="output-actions">
                             <button class="action-btn" onclick="exportResults()">
                                 EXPORT
@@ -137,12 +117,13 @@
 
             <!-- Footer -->
             <footer class="footer">
-                <p>RESEARCH PROTOTYPE v1.0 — EXPERIMENTAL</p>
-                <p>Powered by Google Gemini AI • For testing and evaluation purposes only</p>
+                <p>RESEARCH PROTOTYPE v2.0 — ENHANCED FEATURES</p>
+                <p>Powered by Google Gemini 2.0 Flash • Risk Scoring • Actionable Recommendations</p>
             </footer>
         </div>
     </main>
 
     <script src="script.js"></script>
 </body>
+
 </html>

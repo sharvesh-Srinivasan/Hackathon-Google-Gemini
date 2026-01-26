@@ -87,6 +87,7 @@ Follow these steps:
 3. Explain why each missing element matters.
 4. Describe the potential risks caused by these absences.
 5. Provide a confidence level (Low / Medium / High).
+6. Provide a specific, actionable recommendation.
 
 Use cautious, risk-based language.
 
@@ -105,6 +106,7 @@ OUTPUT FORMAT (use exactly this structure for each missing element):
 **Why It Matters:** [Explain the purpose this element serves]
 **Risk Caused:** [Describe the specific danger or problem caused by its absence]
 **Confidence Level:** [Low / Medium / High]
+**Recommendation:** [Specific action to take, e.g., "Install reflective crosswalk markings at intersection"]
 
 ---
 
@@ -123,6 +125,7 @@ Follow these steps:
 3. Explain why each missing element matters.
 4. Describe the potential risks caused by these absences.
 5. Provide a confidence level (Low / Medium / High).
+6. Provide a specific, actionable recommendation.
 
 Use cautious, risk-based language.
 
@@ -142,6 +145,7 @@ OUTPUT FORMAT (use exactly this structure for each missing element):
 **Why It Matters:** [Explain the purpose this element serves]
 **Risk Caused:** [Describe the specific danger or problem caused by its absence]
 **Confidence Level:** [Low / Medium / High]
+**Recommendation:** [Specific action to take, e.g., "Install perimeter fencing with warning signs"]
 
 ---
 
@@ -160,6 +164,7 @@ Follow these steps:
 3. Explain why each missing element matters.
 4. Describe the potential risks caused by these absences.
 5. Provide a confidence level (Low / Medium / High).
+6. Provide a specific, actionable recommendation.
 
 Use cautious, risk-based language.
 
@@ -179,6 +184,7 @@ OUTPUT FORMAT (use exactly this structure for each missing element):
 **Why It Matters:** [Explain the purpose this element serves]
 **Risk Caused:** [Describe the specific danger or problem caused by its absence]
 **Confidence Level:** [Low / Medium / High]
+**Recommendation:** [Specific action to take, e.g., "Add tactile warning labels for visually impaired users"]
 
 ---
 
@@ -296,6 +302,31 @@ function hideError() {
     errorMessage.classList.add('hidden');
 }
 
+function showQuotaError() {
+    const errorHTML = `
+        <div style="padding: 1rem; background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); border-radius: 8px; margin-top: 1rem;">
+            <h3 style="margin: 0 0 0.5rem 0; font-size: 1.1rem;">⚠️ API Quota Exceeded</h3>
+            <p style="margin: 0 0 1rem 0; opacity: 0.95;">Your Gemini API key has reached its usage limit.</p>
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <a href="https://aistudio.google.com/app/apikey" 
+                   target="_blank" 
+                   style="padding: 0.5rem 1rem; background: white; color: #ff6b6b; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block;">
+                    Get New API Key ↗
+                </a>
+                <a href="https://console.cloud.google.com/billing" 
+                   target="_blank" 
+                   style="padding: 0.5rem 1rem; background: rgba(255,255,255,0.2); color: white; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block;">
+                    Check Billing ↗
+                </a>
+            </div>
+            <p style="margin: 1rem 0 0 0; font-size: 0.9rem; opacity: 0.9;">💡 Tip: Free tier includes 15 requests/minute, 1500 requests/day</p>
+        </div>
+    `;
+    errorMessage.innerHTML = errorHTML;
+    errorMessage.classList.remove('hidden');
+}
+
+
 // ===========================================
 // Gemini API Integration with Retry Logic
 // ===========================================
@@ -365,9 +396,17 @@ async function analyzeImage() {
                 const errorData = await response.json().catch(() => ({}));
                 const errorMessage = errorData.error?.message || `API request failed with status ${response.status}`;
 
+                // Quota exceeded detection
+                if (errorMessage.toLowerCase().includes('quota') ||
+                    errorMessage.toLowerCase().includes('exceeded') ||
+                    errorMessage.toLowerCase().includes('billing')) {
+                    showQuotaError();
+                    setLoading(false);
+                    return;
+                }
+
                 const isOverloaded = errorMessage.toLowerCase().includes('overloaded') ||
                     errorMessage.toLowerCase().includes('rate limit') ||
-                    errorMessage.toLowerCase().includes('quota') ||
                     response.status === 429 ||
                     response.status === 503;
 
@@ -412,6 +451,8 @@ async function analyzeImage() {
 // Results Display
 // ===========================================
 
+let currentRiskScore = 0;
+
 function displayResults(response) {
     const formattedResponse = formatResponse(response);
 
@@ -419,7 +460,11 @@ function displayResults(response) {
     outputSection.classList.remove('hidden');
 
     outputSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // Save to history
+    saveAnalysis(selectedCategory, response, currentRiskScore);
 }
+
 
 function formatResponse(text) {
     const sections = text.split('---').filter(s => s.trim());
@@ -428,7 +473,18 @@ function formatResponse(text) {
         return `<div class="raw-response">${escapeHtml(text).replace(/\n/g, '<br>')}</div>`;
     }
 
-    let html = '';
+    // Calculate risk score
+    const confidenceLevels = [];
+    sections.forEach(section => {
+        const confidenceMatch = section.match(/\*\*Confidence Level:\*\*\s*(.+)/i);
+        if (confidenceMatch) {
+            confidenceLevels.push(confidenceMatch[1].trim());
+        }
+    });
+
+    const riskScore = calculateRiskScore(confidenceLevels);
+    currentRiskScore = riskScore.score; // Store for history
+    let html = displayRiskMeter(riskScore);
 
     sections.forEach(section => {
         const trimmedSection = section.trim();
@@ -438,6 +494,7 @@ function formatResponse(text) {
         const whyMatch = trimmedSection.match(/\*\*Why It Matters:\*\*\s*(.+)/i);
         const riskMatch = trimmedSection.match(/\*\*Risk Caused:\*\*\s*(.+)/is);
         const confidenceMatch = trimmedSection.match(/\*\*Confidence Level:\*\*\s*(.+)/i);
+        const recommendationMatch = trimmedSection.match(/\*\*Recommendation:\*\*\s*(.+)/i);
 
         if (elementMatch) {
             const confidence = confidenceMatch ? confidenceMatch[1].trim() : 'Medium';
@@ -451,6 +508,15 @@ function formatResponse(text) {
                     </div>
                     ${whyMatch ? `<p class="element-detail"><strong>Why It Matters:</strong> ${escapeHtml(whyMatch[1])}</p>` : ''}
                     ${riskMatch ? `<p class="element-detail risk"><strong>Risk Caused:</strong> ${escapeHtml(riskMatch[1].split('\n')[0])}</p>` : ''}
+                    ${recommendationMatch ? `
+                        <div class="recommendation-box">
+                            <span class="rec-icon">💡</span>
+                            <div class="rec-content">
+                                <strong>Recommendation:</strong>
+                                <span class="rec-text">${escapeHtml(recommendationMatch[1])}</span>
+                            </div>
+                        </div>
+                    ` : ''}
                 </div>
             `;
         } else {
@@ -460,6 +526,52 @@ function formatResponse(text) {
 
     return html || `<div class="raw-response">${escapeHtml(text).replace(/\n/g, '<br>')}</div>`;
 }
+
+function calculateRiskScore(confidenceLevels) {
+    const weights = { 'high': 30, 'medium': 20, 'low': 10 };
+    const score = confidenceLevels.reduce((total, level) => {
+        return total + (weights[level.toLowerCase()] || 0);
+    }, 0);
+
+    const normalizedScore = Math.min(score, 100);
+    const severity = normalizedScore > 70 ? 'CRITICAL' :
+        normalizedScore > 40 ? 'HIGH' :
+            normalizedScore > 20 ? 'MEDIUM' : 'LOW';
+
+    return { score: normalizedScore, severity };
+}
+
+function displayRiskMeter(riskData) {
+    const severityColors = {
+        'CRITICAL': '#ff4757',
+        'HIGH': '#ffa502',
+        'MEDIUM': '#f1c40f',
+        'LOW': '#2ecc71'
+    };
+
+    const color = severityColors[riskData.severity] || '#ffa502';
+
+    return `
+        <div class="risk-meter" style="display: flex; gap: 1.5rem; padding: 1.5rem; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); border-radius: 12px; margin-bottom: 2rem; align-items: center;">
+            <div class="risk-score" style="text-align: center;">
+                <div style="font-size: 3rem; font-weight: bold; color: ${color};">${riskData.score}</div>
+                <div style="font-size: 0.9rem; opacity: 0.8; margin-top: 0.25rem;">Risk Score</div>
+            </div>
+            <div style="flex: 1;">
+                <div class="severity-badge" style="display: inline-block; padding: 0.5rem 1rem; background: ${color}; color: white; border-radius: 6px; font-weight: 600; font-size: 1.1rem;">
+                    ${riskData.severity} PRIORITY
+                </div>
+                <div style="margin-top: 0.75rem; opacity: 0.9; font-size: 0.95rem;">
+                    ${riskData.score > 70 ? 'Immediate action required' :
+            riskData.score > 40 ? 'Address these issues soon' :
+                riskData.score > 20 ? 'Consider improvements' :
+                    'Minor concerns identified'}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
 
 function escapeHtml(text) {
     const div = document.createElement('div');
@@ -495,6 +607,53 @@ function shareResults() {
         });
     }
 }
+
+// ===========================================
+// Analysis History System
+// ===========================================
+
+function saveAnalysis(category, results, riskScore) {
+    try {
+        const analysisHistory = JSON.parse(localStorage.getItem('analysis_history') || '[]');
+
+        const analysis = {
+            id: Date.now(),
+            timestamp: new Date().toISOString(),
+            category,
+            results: results.substring(0, 500), // Store truncated results
+            riskScore: Math.round(riskScore)
+        };
+
+        analysisHistory.unshift(analysis);
+
+        // Keep only last 10 analyses
+        if (analysisHistory.length > 10) {
+            analysisHistory.length = 10;
+        }
+
+        localStorage.setItem('analysis_history', JSON.stringify(analysisHistory));
+        console.log('Analysis saved to history');
+    } catch (error) {
+        console.error('Failed to save analysis:', error);
+    }
+}
+
+function formatTime(isoString) {
+    const date = new Date(isoString);
+    const now = new Date();
+    const diffMs = now - date;
+    const diffMins = Math.floor(diffMs / 60000);
+
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins}m ago`;
+
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours}h ago`;
+
+    const diffDays = Math.floor(diffHours / 24);
+    return `${diffDays}d ago`;
+}
+
 
 // ===========================================
 // Initialize
